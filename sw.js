@@ -1,6 +1,6 @@
 // Garde l'appli en mémoire pour qu'elle s'ouvre vite, même sans réseau.
-const V = 'nicco-v3';
-const FILES = ['./', 'index.html', 'calendrier.html', 'liste.html', 'app.js', 'firebase-config.js', 'manifest.webmanifest', 'icon2-192.png', 'icon2-512.png'];
+const V = 'nicco-v8';
+const FILES = ['./', 'index.html', 'accueil.html', 'calendrier.html', 'liste.html', 'app.js', 'theme.js', 'firebase-config.js', 'manifest.webmanifest', 'icon2-192.png', 'icon2-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting())) });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())) });
 self.addEventListener('fetch', e => {

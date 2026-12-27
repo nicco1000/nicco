@@ -24,6 +24,7 @@ button{cursor:pointer;border:0;background:none}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="theme.js"></script>
 <script src="firebase-config.js"></script>
 <script src="app.js"></script>
 </head>
@@ -55,9 +56,9 @@ h1 span{color:var(--main)}
 </style>
 <header>
   <div class="tw"><h1 id="title">Mon calendrier</h1><div id="sync">Chargement…</div></div>
-  <div class="nav"><button class="rb" id="prev" aria-label="Précédent">‹</button><button class="pill" id="today">Aujourd'hui</button><button class="rb" id="next" aria-label="Suivant">›</button></div>
+  <div class="nav"><button class="rb" id="prev" aria-label="Précédent">‹</button><button class="pill" id="today" hidden>Aujourd'hui</button><button class="rb" id="next" aria-label="Suivant">›</button></div>
   <div class="seg" role="group" aria-label="Vue">
-    <button data-view="month" aria-pressed="true">Mois</button><button data-view="week" aria-pressed="false">Semaine</button><button data-view="day" aria-pressed="false">Jour</button><button data-view="list" aria-pressed="false">Liste</button>
+    <button data-view="month" aria-pressed="true">Mois</button><button data-view="week" aria-pressed="false">Semaine</button><button data-view="list" aria-pressed="false">Liste</button>
   </div>
   <button class="rb" id="setBtn" aria-label="Couleurs et réglages" aria-expanded="false">🎨</button>
   <button class="add" id="addBtn">+ Ajouter</button>
@@ -69,7 +70,8 @@ h1 span{color:var(--main)}
 .main.open{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px}
 .main.full{grid-template-columns:minmax(0,0fr) minmax(0,1fr);gap:0}
 .board,.panel{overflow:hidden}
-@media(max-width:780px){.main.open{grid-template-columns:minmax(0,0fr) minmax(0,1fr);gap:0}}
+@media(max-width:780px){.main.open{grid-template-columns:minmax(0,1fr);gap:10px}body[data-view=week] .main.open{grid-template-columns:minmax(0,0fr) minmax(0,1fr);gap:0}}
+.day.sel{outline:2px solid #fff;outline-offset:-2px;border-color:transparent!important;background:var(--card)!important}.foldb{display:block;margin:6px auto 0;border:0;background:none;color:var(--mute,#9aa);font:inherit;font-size:13px;font-weight:600;padding:4px 10px;cursor:pointer}
 .wd{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-bottom:6px}
 .wd div{font-size:13px;color:var(--mute);font-weight:500;padding-left:6px}
 .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
@@ -195,7 +197,7 @@ const monday=d=>add(d,-((d.getDay()+6)%7));
 const m1=d=>new Date(d.getFullYear(),d.getMonth(),1);
 
 let items=[],examples=[],prefs={color:'orange',report:true,hideEx:false};
-let view='month',cur=m1(T0()),sel=null,form=null,editId=null,moving=null,setOpen=false;
+let fold=false,view='month',cur=m1(T0()),sel=null,form=null,editId=null,moving=null,setOpen=false;
 let DB=null,ME=null,synced=false;
 
 function seed(){const t=T0(),s=n=>k(add(t,n));return[
@@ -244,9 +246,10 @@ function exNote(){return examples.length&&!prefs.hideEx?`<p class="note">Quelque
 function renderMonth(){
   const start=monday(m1(cur)),tk=k(T0()),sk=sel?k(sel):'';
   let h=movingBar()+'<div class="wd">'+DN.map(x=>`<div>${x}</div>`).join('')+'</div><div class="grid">';
+  const si=sel?Math.floor((p(k(sel))-start)/864e5/7):-1;
   for(let i=0;i<42;i++){const d=add(start,i),key=k(d),its=on(d);
-    h+=`<button class="day ${d.getMonth()!==cur.getMonth()?'out':''} ${key===tk?'today':''} ${key===sk?'sel':''}" data-day="${key}" aria-label="${fmt(d,{weekday:'long',day:'numeric',month:'long'})}, ${its.length} élément(s)"><span class="n">${d.getDate()}</span>${its.slice(0,3).map(it=>chip(it,d)).join('')}${its.length>3?`<span class="more">+${its.length-3} de plus</span>`:''}<span class="dots">${its.slice(0,6).map(it=>`<i style="--c:${it.type==='imp'?'var(--main)':cat(it.cat).c}"></i>`).join('')}</span></button>`}
-  return h+'</div>'+inbox()+exNote();
+    h+=`<button ${fold&&Math.floor(i/7)!==si?'hidden':''} data-h="${Math.min(its.length,3)}" class="day ${d.getMonth()!==cur.getMonth()?'out':''} ${key===tk?'today':''} ${key===sk?'sel':''}" data-day="${key}" aria-label="${fmt(d,{weekday:'long',day:'numeric',month:'long'})}, ${its.length} élément(s)"><span class="n">${d.getDate()}</span>${its.slice(0,3).map(it=>chip(it,d)).join('')}${its.length>3?`<span class="more">+${its.length-3} de plus</span>`:''}<span class="dots">${its.slice(0,6).map(it=>`<i style="--c:${it.type==='imp'?'var(--main)':cat(it.cat).c}"></i>`).join('')}</span></button>`}
+  return h+'</div>'+(fold?`<button class="foldb" data-act="fold">▾ Voir tout le mois</button>`:'')+inbox()+exNote();
 }
 function renderWeek(){
   const m=monday(sel||cur),tk=k(T0()),sk=sel?k(sel):'';
@@ -311,13 +314,14 @@ function renderPanel(){
   ${editId?`<div class="act"><button type="button" class="pill" data-act="move" data-id="${editId}">↔ Déplacer</button><button type="button" class="pill" data-act="del" data-id="${editId}">🗑 Supprimer</button></div>`:''}
   </form>`;
   const body=form?fm:lists;
-  const head=`<div class="ph"><button class="rb" data-act="pday" aria-label="Jour précédent">‹</button><h2 data-day="${key}">${fmt(sel,{weekday:'long',day:'numeric'})}<small>${fmt(sel,{month:'long',year:'numeric'})}${key===k(T0())?' · aujourd\'hui':''}</small></h2><button class="rb" data-act="nday" aria-label="Jour suivant">›</button>${!dayV?'<button class="rb" data-act="close" aria-label="Fermer la journée">✕</button>':''}</div>`;
+  const head=`<div class="ph"><button class="rb" data-act="pday" aria-label="Jour précédent">‹</button><h2 data-day="${key}">${fmt(sel,{weekday:'long',day:'numeric'})}<small>${fmt(sel,{month:'long',year:'numeric'})}${key===k(T0())?' · aujourd\'hui':''}</small></h2><button class="rb" data-act="nday" aria-label="Jour suivant">›</button>${view==='week'?'<button class="rb" data-act="close" aria-label="Fermer la journée">✕</button>':''}</div>`;
   $('panel').innerHTML=dayV?`<div class="pin">${movingBar()}${head}<div class="dayg"><div>${timeline(its)}</div><div>${body}</div></div></div>`:`<div class="pin">${head}${body}</div>`;
 }
 
 function renderSet(){
   const s=$('set');s.hidden=!setOpen;$('setBtn').setAttribute('aria-expanded',setOpen);if(!setOpen)return;
   s.innerHTML=`<div class="box"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="slab">Couleur</span>${Object.keys(COLORS).map(n=>`<button class="sw" style="--c:${COLORS[n][0]}" data-color="${n}" aria-pressed="${prefs.color===n}" aria-label="${n}" title="${n}"></button>`).join('')}</div>
+  <div style="flex-basis:100%;display:flex;gap:12px;flex-wrap:wrap;font-size:14px"><span class="slab">Catégories</span>${CATS.map(x=>`<span style="display:inline-flex;align-items:center;gap:6px"><i style="width:10px;height:10px;border-radius:50%;background:${x.c};display:inline-block"></i>${x.n}</span>`).join('')}<span style="display:inline-flex;align-items:center;gap:6px"><i style="width:10px;height:10px;border-radius:50%;background:var(--main);display:inline-block"></i>Date importante</span></div>
   <button class="tg" data-pref="report" aria-pressed="${prefs.report}"><span class="k"></span>Report auto des tâches pas faites</button>
   <button class="tg" data-pref="hideEx" aria-pressed="${!prefs.hideEx}"><span class="k"></span>Afficher les exemples</button>
   <details style="flex-basis:100%"><summary style="cursor:pointer;font-weight:500">📥 Importer depuis l'ancienne version</summary><p class="note">Dans l'ancien calendrier (sur Claude), ouvre 🎨 › « Exporter », copie le texte et colle-le ici.</p><textarea id="impT" rows="4" style="width:100%;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:10px;font:14px monospace" aria-label="Texte à importer"></textarea><div class="err" id="impE" aria-live="polite" aria-atomic="true"></div><button class="add" data-act="import">Importer</button></details></div>`;
@@ -325,6 +329,7 @@ function renderSet(){
 function applyColor(){const c=COLORS[prefs.color]||COLORS.orange,r=document.documentElement.style;r.setProperty('--main',c[0]);r.setProperty('--main2',`light-dark(${c[1]},${c[2]})`);r.setProperty('--mainink',`light-dark(${c[3]},${c[4]})`);r.setProperty('--onmain',c[0].startsWith('light')?`light-dark(${c[5]},${c[6]})`:'#fff')}
 
 function render(){
+  document.body.dataset.view=view;document.body.classList.toggle('folded',fold&&view==='month');
   renderTitle();renderSet();
   const m=$('main');
   m.classList.toggle('open',!!sel&&(view==='month'||view==='week'));
@@ -342,7 +347,7 @@ document.addEventListener('click',e=>{
   if(b.dataset.view){view=b.dataset.view;if((view==='day'||view==='week')&&!sel)sel=T0();reset();render();return}
   if(b.dataset.color){prefs.color=b.dataset.color;applyColor();savePrefs();renderSet();return}
   if(b.dataset.pref){const x=b.dataset.pref;prefs[x]=!prefs[x];savePrefs();render();return}
-  if(b.dataset.day&&b.tagName!=='H2'){const key=b.dataset.day;if(moving){moveTo(moving,key);return}const d=p(key);if(sel&&k(sel)===key&&view==='month'){sel=null}else{sel=d;if(view==='month'&&d.getMonth()!==cur.getMonth())cur=m1(d)}reset();render();return}
+  if(b.dataset.day&&b.tagName!=='H2'){const key=b.dataset.day;if(moving){moveTo(moving,key);return}const d=p(key);if(view==='month'&&sel&&k(sel)===key&&d.getMonth()===cur.getMonth()){fold=!fold;render();return}sel=d;if(view==='month'){fold=true;if(d.getMonth()!==cur.getMonth())cur=m1(d)}reset();render();return}
   if(b.dataset.f){syncForm();const v=b.dataset.v,f=b.dataset.f;if(f==='sug')form.title=v;else if(f==='nodate')form.nodate=v==='1';else if(f==='dur')form.dur=+v;else{form[f]=v;if(f==='type'&&v!=='task')form.nodate=false}renderPanel();if(f==='sug')$('fTitle')?.focus();return}
   const a=b.dataset.act;if(!a)return;
   const it=all().find(x=>x.id===b.dataset.id);
@@ -360,12 +365,13 @@ document.addEventListener('click',e=>{
   else if(a==='unmove'){moving=null;render()}
   else if(a==='cancel'){reset();renderPanel()}
   else if(a==='close'){sel=null;reset();render()}
+  else if(a==='fold'){fold=!fold;render()}
   else if(a==='pday'||a==='nday'){sel=add(sel,a==='pday'?-1:1);cur=m1(sel);reset();render()}
   else if(a==='undo'&&lastDel){const x=lastDel;lastDel=null;if(x.ex)examples.push(x);else put(x);render();$('toast')?.remove()}
 });
 document.addEventListener('keydown',e=>{
   if((e.key==='Enter'||e.key===' ')&&e.target.matches('.inbox .ch')){e.preventDefault();e.target.click()}
-  if(e.key==='Escape'){if(moving){moving=null;render()}else if(sel&&view==='month'){sel=null;reset();render()}}
+  if(e.key==='Escape'){if(moving){moving=null;render()}}
 });
 document.addEventListener('input',e=>{if(e.target.id==='fTitle'){if(!form)form=newForm();form.title=e.target.value;$('ferr').textContent='';$('f').classList.add('on')}});
 document.addEventListener('submit',e=>{
@@ -391,8 +397,10 @@ let lastDel=null;
 function toast(it){$('toast')?.remove();const t=document.createElement('div');t.id='toast';t.setAttribute('role','status');t.style.cssText='position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 12px 10px 18px;border-radius:24px;display:flex;gap:12px;align-items:center;z-index:9;box-shadow:0 6px 20px #0004;max-width:92vw';t.innerHTML=`<span>« ${esc(it.title)} » supprimé</span><button data-act="undo" style="color:var(--main);font-weight:600;height:36px;padding:0 10px">Annuler</button>`;document.body.appendChild(t);setTimeout(()=>t.remove(),5000)}
 
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
-function step(n){reset();if(view==='month'){cur=new Date(cur.getFullYear(),cur.getMonth()+n,1);if(sel&&sel.getMonth()!==cur.getMonth())sel=null}else if(view==='week'){sel=add(sel||cur,7*n);cur=m1(sel)}else if(view==='day'){sel=add(sel,n);cur=m1(sel)}render()}
-$('today').onclick=()=>{const t=T0();cur=m1(t);if(view==='list')view='month';sel=t;reset();render()};
+function step(n){reset();fold=false;if(view==='month'){cur=new Date(cur.getFullYear(),cur.getMonth()+n,1);if(!sel||sel.getMonth()!==cur.getMonth()||sel.getFullYear()!==cur.getFullYear()){const t=T0();sel=(t.getMonth()===cur.getMonth()&&t.getFullYear()===cur.getFullYear())?t:new Date(cur)}}else if(view==='week'){sel=add(sel||cur,7*n);cur=m1(sel)}else if(view==='day'){sel=add(sel,n);cur=m1(sel)}render()}
+$('today').onclick=()=>{const t=T0();cur=m1(t);if(view==='list')view='month';sel=t;fold=false;reset();render()};
+$('title').style.cursor='pointer';$('title').title='Revenir à aujourd\'hui';$('title').onclick=()=>$('today').click();
+(function(){let x0=0,y0=0,on=false;const b=$('board');b.addEventListener('touchstart',e=>{if(view!=='month'&&view!=='week'){on=false;return}const t=e.touches[0];x0=t.clientX;y0=t.clientY;on=true},{passive:true});b.addEventListener('touchend',e=>{if(!on)return;on=false;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.3){step(dx<0?1:-1)}else if(view==='month'&&fold&&dy>50&&Math.abs(dy)>Math.abs(dx)){fold=false;render()}else if(view==='month'&&!fold&&sel&&dy<-50&&Math.abs(dy)>Math.abs(dx)){fold=true;render()}},{passive:true})})();
 $('addBtn').onclick=()=>{if(view==='list')view='month';if(!sel){sel=T0();cur=m1(sel)}form=form||newForm();editId=null;render();setTimeout(()=>{$('f')?.scrollIntoView({behavior:'smooth',block:'center'});$('fTitle')?.focus()},460)};
 $('setBtn').onclick=()=>{setOpen=!setOpen;renderSet()};
 setInterval(()=>{if(view==='day')renderPanel()},60000);
@@ -419,7 +427,8 @@ async function connect(){
 
 function start(d){
   loadLocal();examples=seed();applyColor();
-  if(d&&d.view){view=d.view;if(d.cur)cur=p(d.cur);sel=d.sel?p(d.sel):null}
+  if(d&&d.view){view=d.view==='day'?'month':d.view;if(d.cur)cur=p(d.cur);sel=d.sel?p(d.sel):null}
+  if(!sel)sel=T0();
   render();connect();
 }
 window.claude?.hot?.snapshot?.(()=>({view,cur:k(cur),sel:sel?k(sel):null}));

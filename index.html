@@ -1,5 +1,143 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Nicco</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#15110e">
-<script>var p='calendrier.html';try{if(localStorage.getItem('app-last-page')==='liste')p='liste.html'}catch(e){}location.replace(p)</script>
-</head><body style="background:#15110e"></body></html>
+<html lang="fr" data-page="shell">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Nicco</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<link rel="icon" href="icon2-192.png">
+<script src="theme.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--nav:66px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg0);color:#eef2ff;font:15px/1.4 Outfit,system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+:focus-visible{outline:2px solid var(--a1);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#frames{position:fixed;left:0;right:0;top:0;bottom:calc(var(--nav) + env(safe-area-inset-bottom,0px))}
+#frames iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg0);visibility:hidden}
+#frames iframe.on{visibility:visible}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:5;height:calc(var(--nav) + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);background:color-mix(in srgb,var(--bg0) 95%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid #ffffff14;display:flex;justify-content:space-around;align-items:center}
+nav .t{display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--mute);min-width:60px;min-height:52px;justify-content:center;font-size:11px;font-weight:500;transition:color .2s}
+nav .t.on{color:var(--a1)}
+nav .t.on .ic{filter:drop-shadow(0 0 6px color-mix(in srgb,var(--a1) 53%,transparent))}
+#fab{width:60px;height:60px;border-radius:50%;background:linear-gradient(180deg,var(--a1),var(--a2));color:#fff;display:grid;place-items:center;box-shadow:0 8px 20px color-mix(in srgb,var(--a2) 40%,transparent);border:4px solid var(--bg0);transform:translateY(-16px);transition:transform .15s}
+#fab:active{transform:translateY(-16px) scale(.94)}
+#fab .ic{width:28px;height:28px;stroke-width:2.6}
+#sheet{position:fixed;inset:0;z-index:20;background:#0009;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s}
+#sheet.open{opacity:1;pointer-events:auto}
+#sheet .box{width:100%;max-width:520px;background:var(--c2);border:1px solid var(--line);border-radius:26px 26px 0 0;padding:10px 16px calc(22px + env(safe-area-inset-bottom,0px));transform:translateY(30px);transition:transform .25s}
+#sheet.open .box{transform:none}
+#sheet .grab{width:40px;height:5px;border-radius:3px;background:#ffffff22;margin:0 auto 12px}
+#sheet h3{margin:0 0 12px;font-size:19px}
+#sheet .g{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#sheet .it{display:flex;align-items:center;gap:12px;padding:14px;border-radius:16px;background:var(--soft);border:1px solid var(--line);text-align:left;min-height:60px}
+#sheet .it .ic{color:var(--a3)}
+#sheet .it small{display:block;color:var(--mute);font-size:12px}
+#sheet .it.soon{opacity:.45;cursor:default}
+#sheet .lab{font-size:13px;font-weight:600;color:var(--mute);margin:6px 0 8px}
+#sheet .sw{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+#sheet .sw button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px;border-radius:14px;background:var(--soft);border:2px solid transparent;font-size:13px}
+#sheet .sw button[aria-pressed=true]{border-color:var(--a1)}
+#sheet .sw i{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--s),var(--b));box-shadow:inset 0 0 0 2px #ffffff22}
+</style>
+</head>
+<body>
+<div id="frames">
+  <iframe id="f-home" title="Accueil"></iframe>
+  <iframe id="f-cal" title="Agenda"></iframe>
+  <iframe id="f-liste" title="Ma liste"></iframe>
+</div>
+<nav aria-label="Navigation">
+  <button class="t" data-tab="home"><svg class="ic" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Accueil</button>
+  <button class="t" data-tab="cal"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Agenda</button>
+  <button id="fab" aria-label="Ajouter"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button class="t" data-tab="liste"><svg class="ic" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12"/><path d="m3 6 1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/></svg>Ma liste</button>
+  <button class="t" id="more"><svg class="ic" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Plus</button>
+</nav>
+<div id="sheet" role="dialog" aria-modal="true" aria-label="Menu"><div class="box"><div class="grab"></div><div id="sheetIn"></div></div></div>
+
+<script>
+{
+const SRC={home:'accueil.html',cal:'calendrier.html',liste:'liste.html'};
+const I={
+  check:'<path d="m5 12 5 5L20 7"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  star:'<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+  cart:'<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6"/>',
+  store:'<path d="M4 9h16l-1-5H5z"/><path d="M5 9v11h14V9M9 20v-6h6v6"/>',search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  list:'<path d="M9 6h12M9 12h12M9 18h12"/><path d="m3 6 1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/>',
+  palette:'<circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1.2"/><circle cx="12" cy="7.5" r="1.2"/><circle cx="16" cy="10" r="1.2"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+  dumb:'<path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/>',wallet:'<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M16 13h2M3 10h18"/>',
+  note:'<path d="M5 3h10l4 4v14H5z"/><path d="M14 3v5h5M8 13h8M8 17h5"/>',out:'<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H3"/>'};
+const ic=n=>`<svg class="ic" viewBox="0 0 24 24">${I[n]}</svg>`;
+const F=t=>document.getElementById('f-'+t);
+let cur='home';
+
+function load(t){const f=F(t);if(!f.src)f.src=SRC[t]}
+function show(t,act){
+  load(t);cur=t;
+  for(const k in SRC)F(k).classList.toggle('on',k===t);
+  document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('on',b.dataset.tab===t);b.setAttribute('aria-current',b.dataset.tab===t?'page':'false')});
+  if(location.hash!=='#'+t)history.replaceState(null,'','#'+t);
+  if(act)send(t,act);
+}
+function send(t,act){
+  const f=F(t),go=()=>f.contentWindow&&f.contentWindow.postMessage({act},'*');
+  if(f.dataset.ready)go();else (f._q=f._q||[]).push(act);
+}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>show(b.dataset.tab));
+
+// un seul + : il s'adapte à la page
+document.getElementById('fab').onclick=()=>{
+  if(cur==='cal')return send('cal','add-task');
+  if(cur==='liste')return send('liste','add');
+  open('<h3>Ajouter</h3><div class="g">'+
+    it('check','Tâche','à cocher','cal','add-task')+it('clock','Rendez-vous','avec une heure','cal','add-rdv')+
+    it('star','Date importante','anniversaire, examen…','cal','add-imp')+it('cart','Article','dans Ma liste','liste','add')+'</div>');
+};
+document.getElementById('more').onclick=()=>open('<h3>Plus</h3><div class="g">'+
+  it('search','Rechercher','tâches et articles','home','search')+it('store','Mode magasin','Ma liste en grand','liste','store')+
+  it('palette','Thème','fond et couleur','shell','theme')+it('list','Tout à faire','en liste','cal','list')+it('gear','Réglages','de l\'agenda','cal','settings')+
+  it('gear','Réglages','de Ma liste','liste','menu')+it('out','Se déconnecter','changer de compte','home','logout')+
+  soon('dumb','Sport')+soon('wallet','Budget')+soon('note','Notes')+'</div>');
+function it(i,t,s,tab,act){return `<button class="it" data-go="${tab}" data-act="${act}">${ic(i)}<span>${t}<small>${s}</small></span></button>`}
+function soon(i,t){return `<button class="it soon" aria-disabled="true">${ic(i)}<span>${t}<small>bientôt</small></span></button>`}
+const sh=document.getElementById('sheet');
+function open(h){document.getElementById('sheetIn').innerHTML=h;sh.classList.add('open')}
+function close(){sh.classList.remove('open')}
+sh.addEventListener('click',e=>{
+  const th=e.target.closest('[data-th]');if(th){const T=NiccoTheme.get(),n={...T,[th.dataset.th]:th.dataset.v};NiccoTheme.set(n);for(const k in SRC)if(F(k).contentWindow)F(k).contentWindow.postMessage({theme:NiccoTheme.get()},'*');themeSheet();return}
+  const b=e.target.closest('[data-go]');if(b){if(b.dataset.go==='shell'){themeSheet();return}close();show(b.dataset.go,b.dataset.act);return}if(e.target===sh)close()});
+function themeSheet(){
+  const T=NiccoTheme.get(),B=NiccoTheme.BG,A=NiccoTheme.AC;
+  open('<h3>Thème</h3><div class="lab">Fond</div><div class="sw">'+Object.keys(B).map(k=>`<button data-th="bg" data-v="${k}" aria-pressed="${T.bg===k}" style="--s:${B[k].c1};--b:${B[k].bg0}"><i></i>${B[k].n}</button>`).join('')+
+   '</div><div class="lab">Couleur principale</div><div class="sw">'+Object.keys(A).map(k=>`<button data-th="ac" data-v="${k}" aria-pressed="${T.ac===k}" style="--s:${A[k].a1};--b:${A[k].a2}"><i></i>${A[k].n}</button>`).join('')+'</div>');
+}
+addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+
+// messages des pages
+addEventListener('message',e=>{
+  const d=e.data||{},from=Object.keys(SRC).find(k=>F(k).contentWindow===e.source);if(!from)return;
+  if(d.ready){const f=F(from);f.dataset.ready=1;(f._q||[]).splice(0).forEach(a=>send(from,a))}
+  if(d.go)show(d.go,d.act);
+  if(d.auth)for(const k in SRC)if(k!==from&&F(k).src)F(k).contentWindow.location.reload();
+  if(d.reload)location.reload();
+});
+
+// démarrage : la page demandée, puis les autres en arrière-plan pour que ça soit instantané
+const h=(location.hash||'').slice(1),legacy={'add-task':['cal','add-task'],'add-rdv':['cal','add-rdv'],list:['cal','list'],add:['liste','add'],store:['liste','store']};
+if(SRC[h])show(h);else if(legacy[h])show(...legacy[h]);else show('home');
+setTimeout(()=>{for(const k in SRC)load(k)},1200);
+addEventListener('hashchange',()=>{const t=location.hash.slice(1);if(SRC[t]&&t!==cur)show(t)});
+addEventListener('popstate',()=>{const t=location.hash.slice(1);if(SRC[t]&&t!==cur)show(t)});
+
+if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
