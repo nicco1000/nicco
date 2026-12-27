@@ -89,6 +89,7 @@ a{color:inherit;text-decoration:none}
 .qa button{width:38px;height:38px;border-radius:12px;border:0;background:var(--a2,#ff8a3d);color:#fff;font-size:22px;font-weight:700;cursor:pointer}
 .qok{margin:0 6px 14px;font-size:13px;color:var(--mute,#8a97b5)}.qok b{color:#fff}
 .dsum{font-style:normal;font-weight:600;font-size:13px;color:var(--mute,#8a97b5);margin-left:8px;display:inline-flex;gap:6px;align-items:center}.dsum .ok{color:#4ade80}.dsum .fl{background:#ffffff12;border-radius:20px;padding:1px 8px}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -130,6 +131,7 @@ a{color:inherit;text-decoration:none}
 
   <section class="card"><div class="tt"><span class="h"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Aujourd'hui<em class="dsum" id="dsum"></em></span><a class="lk" href="calendrier.html">Agenda ›</a></div><div id="today"></div></section>
   <section class="card"><div class="tt"><span class="h"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Les 3 prochains jours</span><a class="lk" href="calendrier.html#list">Tout voir ›</a></div><div id="next"></div></section>
+  <section class="card" id="afc" hidden><div class="tt"><span class="h"><svg class="ic" viewBox="0 0 24 24"><path d="M12 17v5M9 3h6l-1 7 4 3H6l4-3z"/></svg>À faire</span><a class="lk" href="liste.html">Ma liste ›</a></div><div id="afl"></div></section>
   <section class="card"><div class="tt"><span class="h"><svg class="ic" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>Importants à acheter</span><a class="lk" href="liste.html">Ma liste ›</a></div><div id="imp"></div></section>
   <section class="card" id="weekc" style="display:none!important"><div class="tt"><span class="h"><svg class="ic" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-7"/></svg>Ta semaine</span><span class="mut">tâches faites</span></div><div class="bars" id="bars"></div><div class="days" id="days"></div></section>
   <p class="st" id="sync">Connexion…</p>
@@ -220,7 +222,12 @@ function renderUp(){
   el.hidden=false;
   el.innerHTML=`<div class="big"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><div><span class="mut">Prochain rendez-vous</span><b>${esc(it.title)}</b><span class="mut">${when} à ${esc(it.time)}</span></div><div class="cd"><small>dans</small><b>${cd}</b></div>`;
 }
-function render(){head();renderUp();renderDay();renderNext();renderWeek();renderList()}
+function renderAf(){const box=$('afc');if(!S){box.hidden=true;return}const L=[];S.forEach(g=>(g.i||[]).forEach(x=>{if(x.af&&!x.d)L.push([g,x])}));
+  box.hidden=!L.length;if(!L.length)return;const t=k(T0());
+  L.sort((a,b)=>(a[1].dd||'9').localeCompare(b[1].dd||'9'));
+  const fd=s=>{if(!s)return'';if(s<t)return'<span class="tag" style="color:#ff8a8a">en retard</span>';if(s===t)return'<span class="tag" style="color:var(--a2)">aujourd\'hui</span>';return '<span class="tag">'+new Date(s+'T00:00').toLocaleDateString('fr-BE',{weekday:'short',day:'numeric'})+'</span>'};
+  $('afl').innerHTML=L.slice(0,4).map(([g,x])=>`<a class="row" href="liste.html"><span class="t">${esc(x.t)}<small style="display:block;color:var(--mute);font-size:12px">${esc(String(g.n).replace(EMR,'').trim())}${x.sg?' › '+esc(x.sg):''}</small></span>${fd(x.dd)}</a>`).join('')+(L.length>4?`<div class="mut" style="margin-top:6px">+ ${L.length-4} autre${L.length>5?'s':''}</div>`:'');}
+function render(){head();renderUp();renderDay();renderNext();renderWeek();renderList();renderAf()}
 
 // cocher une tâche depuis l'accueil (même enregistrement que l'agenda)
 document.addEventListener('click',e=>{
@@ -243,7 +250,7 @@ async function start(){
     head();
     db.doc('data/users/'+ME+'/prefs').get().then(s=>{if(s.exists){Object.assign(prefs,s.data());render()}}).catch(()=>{});
     db.collection('data/users/'+ME+'/lists/items').onSnapshot(s=>{items=s.docs.map(d=>d.data());render();$('sync').textContent='☁ Synchronisé'},()=>{$('sync').textContent='⚠ Problème de synchro'});
-    db.doc('data/users/'+ME+'/state').onSnapshot(s=>{const v=s.exists?s.data():null;try{if(v&&v.j)S=JSON.parse(v.j).s||[];else S=[]}catch(e){S=[]}renderList()},()=>{});
+    db.doc('data/users/'+ME+'/state').onSnapshot(s=>{const v=s.exists?s.data():null;try{if(v&&v.j)S=JSON.parse(v.j).s||[];else S=[]}catch(e){S=[]}renderList();renderAf()},()=>{});
   }catch(e){$('sync').textContent='Pas de synchro'}
 }
 window.qaAdd=it=>{items.push(it);render();return DB&&ME?DB.doc('data/users/'+ME+'/lists/items/'+it.id).set(it):Promise.resolve()};
@@ -257,7 +264,7 @@ function demo(){
    {id:'h',type:'task',title:'Appeler Kesia',date:d(-1),rep:'none',done:{[d(-1)]:1}},
    {id:'f',type:'rdv',title:'Coiffeur',date:d(1),time:'14:30',rep:'none',done:{}},
    {id:'g',type:'imp',title:'Fin de la formation',date:d(6),rep:'none',done:{}}];
-  S=[{n:'Matériel boxe',ic:'🥊',i:[{t:'Gants',r:1,p:45,s:'Decathlon'},{t:'Sac',p:60}]},{n:'Chambre',ic:'🛏️',i:[{t:'Nouveau matelas',r:1,p:299,s:'Ikea'},{t:'Tapis',d:true,p:30}]},{n:'Play',ic:'🎮',i:[{t:'Nouvelle manette',r:1,p:69}]}];
+  S=[{n:'Ma sœur',ic:'🐱',i:[{t:'Vétérinaire',af:true,sg:'Chat',dd:d(2)},{t:'Appeler le proprio',af:true,sg:'Appart'}]},{n:'Matériel boxe',ic:'🥊',i:[{t:'Gants',r:1,p:45,s:'Decathlon'},{t:'Sac',p:60}]},{n:'Chambre',ic:'🛏️',i:[{t:'Nouveau matelas',r:1,p:299,s:'Ikea'},{t:'Tapis',d:true,p:30}]},{n:'Play',ic:'🎮',i:[{t:'Nouvelle manette',r:1,p:69}]}];
   render();$('sync').textContent='Aperçu avec des exemples';
 }
 
@@ -339,8 +346,10 @@ setInterval(()=>{if(document.visibilityState==='visible'){head();renderUp()}},60
   const el=document.getElementById('wx');
   function show(t,c){const w=W[c]||['🌡️',''];el.innerHTML='<b>'+w[0]+' '+Math.round(t)+'°</b><span>'+w[1]+'</span>';el.hidden=false}
   try{const s=JSON.parse(localStorage.getItem('nicco-wx')||'null');if(s)show(s.t,s.c)}catch(e){}
-  function get(){fetch('https://api.open-meteo.com/v1/forecast?latitude=50.85&longitude=4.35&current=temperature_2m,weather_code&timezone=Europe%2FBrussels').then(r=>r.json()).then(j=>{const t=j.current.temperature_2m,c=j.current.weather_code;show(t,c);try{localStorage.setItem('nicco-wx',JSON.stringify({t,c}))}catch(e){}}).catch(()=>{if(!navigator.onLine)return;el.hidden=el.innerHTML===''})}
+  function get(){let ll=[50.85,4.35];try{const g=JSON.parse(localStorage.getItem('nicco-geo')||'null');if(g)ll=g}catch(e){}
+    fetch('https://api.open-meteo.com/v1/forecast?latitude='+ll[0]+'&longitude='+ll[1]+'&current=temperature_2m,weather_code&timezone=Europe%2FBrussels').then(r=>r.json()).then(j=>{const t=j.current.temperature_2m,c=j.current.weather_code;show(t,c);try{localStorage.setItem('nicco-wx',JSON.stringify({t,c}))}catch(e){}}).catch(()=>{if(!navigator.onLine)return;el.hidden=el.innerHTML===''})}
   get();setInterval(get,1800000);
+  try{if(navigator.geolocation&&!localStorage.getItem('nicco-geo-asked')){localStorage.setItem('nicco-geo-asked','1');navigator.geolocation.getCurrentPosition(p=>{try{localStorage.setItem('nicco-geo',JSON.stringify([+p.coords.latitude.toFixed(2),+p.coords.longitude.toFixed(2)]))}catch(e){}get()},()=>{},{timeout:15000,maximumAge:864e5})}else if(navigator.geolocation&&localStorage.getItem('nicco-geo')){navigator.geolocation.getCurrentPosition(p=>{try{localStorage.setItem('nicco-geo',JSON.stringify([+p.coords.latitude.toFixed(2),+p.coords.longitude.toFixed(2)]))}catch(e){}},()=>{},{timeout:15000,maximumAge:864e5})}}catch(e){}
   if(!location.hostname.endsWith('github.io')&&!location.protocol.startsWith('file')){}
 })();
 </script>
