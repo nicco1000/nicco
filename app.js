@@ -4,7 +4,7 @@
 (function () {
   var cfg = window.FIREBASE_CONFIG;
   var html = document.documentElement, page = html.dataset.page || '';
-  var TAB = { home: 'home', cal: 'cal', liste: 'liste' }[page];
+  var TAB = { home: 'home', cal: 'cal', liste: 'liste', an: 'an' }[page];
   var inShell = false;
   try { inShell = window.parent !== window && window.parent.document.documentElement.dataset.page === 'shell' } catch (e) {}
   // ouverte toute seule (ancien lien) : on passe par la coque
@@ -115,7 +115,7 @@
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
   // ---- liens entre pages : on demande à la coque de changer d'onglet ----
-  var MAP = { 'accueil.html': 'home', 'calendrier.html': 'cal', 'liste.html': 'liste' };
+  var MAP = { 'accueil.html': 'home', 'calendrier.html': 'cal', 'liste.html': 'liste', 'objectifs.html': 'an' };
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a[href]'); if (!a || !inShell) return;
     var u = new URL(a.getAttribute('href'), location.href), t = MAP[u.pathname.split('/').pop()];
@@ -138,6 +138,7 @@
       if (a === 'add') click('#add'); else if (a === 'store') click('#storeb'); else if (a === 'menu') click('#menu');
     }
     if (a === 'logout' && window.firebase && firebase.apps.length) firebase.auth().signOut().then(function () { window.parent.postMessage({ reload: 1 }, '*') });
+    if (page === 'an' && window.anAct) window.anAct(a);
     if (page === 'home' && window.homeAct) window.homeAct(a);
   }
   addEventListener('message', function (e) { if (e.source === window.parent && e.data && e.data.act) act(e.data.act) });

@@ -52,6 +52,7 @@ nav .t.on .ic{filter:drop-shadow(0 0 6px color-mix(in srgb,var(--a1) 53%,transpa
   <iframe id="f-home" allow="geolocation" title="Accueil"></iframe>
   <iframe id="f-cal" allow="geolocation" title="Agenda"></iframe>
   <iframe id="f-liste" allow="geolocation" title="Ma liste"></iframe>
+  <iframe id="f-an" title="Mon 2027"></iframe>
 </div>
 <nav aria-label="Navigation">
   <button class="t" data-tab="home"><svg class="ic" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Accueil</button>
@@ -64,7 +65,7 @@ nav .t.on .ic{filter:drop-shadow(0 0 6px color-mix(in srgb,var(--a1) 53%,transpa
 
 <script>
 {
-const SRC={home:'accueil.html',cal:'calendrier.html',liste:'liste.html'};
+const SRC={home:'accueil.html',cal:'calendrier.html',liste:'liste.html',an:'objectifs.html'};
 const I={
   check:'<path d="m5 12 5 5L20 7"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   star:'<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
@@ -84,6 +85,7 @@ function show(t,act){
   load(t);cur=t;
   for(const k in SRC)F(k).classList.toggle('on',k===t);
   document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('on',b.dataset.tab===t);b.setAttribute('aria-current',b.dataset.tab===t?'page':'false')});
+  document.getElementById('more').classList.toggle('on',t==='an');
   if(location.hash!=='#'+t)history.replaceState(null,'','#'+t);
   if(act)send(t,act);
 }
@@ -97,12 +99,13 @@ document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>show(b.dataset.
 document.getElementById('fab').onclick=()=>{
   if(cur==='cal')return send('cal','add-task');
   if(cur==='liste')return send('liste','add');
+  if(cur==='an')return send('an','add');
   open('<h3>Ajouter</h3><div class="g">'+
     it('check','Tâche','à cocher','cal','add-task')+it('clock','Rendez-vous','avec une heure','cal','add-rdv')+
     it('star','Date importante','anniversaire, examen…','cal','add-imp')+it('cart','Article','dans Ma liste','liste','add')+'</div>');
 };
 document.getElementById('more').onclick=()=>open('<h3>Plus</h3><div class="g">'+
-  it('search','Rechercher','tâches et articles','home','search')+it('store','Mode magasin','Ma liste en grand','liste','store')+
+  it('star','Mon 2027','projets, souhaits, habitudes','an','')+it('search','Rechercher','tâches et articles','home','search')+it('store','Mode magasin','Ma liste en grand','liste','store')+
   it('palette','Thème','fond et couleur','shell','theme')+it('list','Tout à faire','en liste','cal','list')+it('gear','Réglages','de l\'agenda','cal','settings')+
   it('gear','Réglages','de Ma liste','liste','menu')+it('out','Se déconnecter','changer de compte','home','logout')+
   soon('dumb','Sport')+soon('wallet','Budget')+soon('note','Notes')+'</div>');
